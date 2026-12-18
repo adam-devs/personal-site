@@ -1,0 +1,122 @@
+---
+// Interactive figure for the WindowSeat post: snapping vs dead-reckoning + eased correction.
+// ~2 KB of vanilla JS, only shipped on the page that uses it.
+---
+<figure class="glide" data-glide>
+  <div class="frame barberpole">
+    <svg viewBox="0 0 560 240" role="img" aria-label="A plane moving across a map, updated by a slow feed">
+      <g class="trail" data-trail></g>
+      <g data-plane>
+        <path d="M0-11 L2.2-3 L10 2 L10 4.2 L2.2 1.8 L1.6 7.5 L4.5 9.6 L4.5 11 L0 9.8 L-4.5 11 L-4.5 9.6 L-1.6 7.5 L-2.2 1.8 L-10 4.2 L-10 2 L-2.2-3 Z" fill="#1c1917" />
+      </g>
+    </svg>
+    <div class="controls">
+      <button class="chip" type="button" data-mode="snap" aria-pressed="false">Snap to each update</button>
+      <button class="chip" type="button" data-mode="glide" aria-pressed="true">Glide between updates</button>
+    </div>
+    <div class="tick small faint" data-tick aria-hidden="true">next update in 2.0s</div>
+  </div>
+  <figcaption>The feed only sends a position every few seconds. Grey dots are the raw updates.</figcaption>
+</figure>
+
+<style>
+  .glide .frame { padding: 0; min-height: 0; display: block; }
+  .glide svg { display: block; width: 100%; height: auto; }
+  .glide .controls { position: absolute; left: 0; right: 0; bottom: .9rem; display: flex; justify-content: center; gap: .5rem; }
+  .glide .tick { position: absolute; top: .8rem; right: 1rem; font-variant-numeric: tabular-nums; }
+  .glide :global(.dot) { fill: #a8a29e; transition: opacity 3s linear; }
+</style>
+
+<script>
+  const PERIOD = 2000;        // pretend feed interval (WindowSeat uses 15 s)
+  const CORRECTION = 700;     // eased correction, same as WindowSeat's DEFAULT_CORRECTION_MS
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  type Snap = { x: number; y: number; vx: number; vy: number; t: number };
+
+  function truth(t: number): Snap {
+    const a = t / 1000 * 0.22;
+    return {
+      x: 280 + 210 * Math.sin(a),
+      y: 112 + 62 * Math.sin(2 * a),
+      vx: 210 * 0.22 * Math.cos(a) / 1000,
+      vy: 62 * 2 * 0.22 * Math.cos(2 * a) / 1000,
+      t,
+    };
+  }
+  const heading = (vx: number, vy: number) => (Math.atan2(vx, -vy) * 180) / Math.PI;
+  const easeOutCubic = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+  const shortest = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-glide]')) {
+    const plane = root.querySelector<SVGGElement>('[data-plane]')!;
+    const trail = root.querySelector<SVGGElement>('[data-trail]')!;
+    const tick = root.querySelector<HTMLElement>('[data-tick]')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+    let mode: 'snap' | 'glide' = 'glide';
+
+    let start = performance.now();
+    let snap = truth(0);
+    let from = { x: snap.x, y: snap.y, h: heading(snap.vx, snap.vy) };
+    let shown = { ...from };
+    let nextAt = PERIOD;
+    let visible = true;
+    let frame = 0;
+
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.mode as 'snap' | 'glide';
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+
+    function addDot(x: number, y: number) {
+      const c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', String(x)); c.setAttribute('cy', String(y)); c.setAttribute('r', '2.5');
+      c.setAttribute('class', 'dot');
+      trail.appendChild(c);
+      requestAnimationFrame(() => requestAnimationFrame(() => (c.style.opacity = '0')));
+      setTimeout(() => c.remove(), 3200);
+    }
+
+    function loop(now: number) {
+      const t = now - start;
+      if (t >= nextAt) {
+        snap = truth(nextAt);
+        from = { ...shown };
+        addDot(snap.x, snap.y);
+        nextAt += PERIOD;
+      }
+      let x: number, y: number, h: number;
+      const target = heading(snap.vx, snap.vy);
+      if (mode === 'snap') {
+        x = snap.x; y = snap.y; h = target;
+      } else {
+        // Dead-reckon from the last snapshot, then ease out of the old display position.
+        const dt = t - snap.t;
+        const px = snap.x + snap.vx * dt, py = snap.y + snap.vy * dt;
+        const k = easeOutCubic(dt / CORRECTION);
+        x = from.x + (px - from.x) * k;
+        y = from.y + (py - from.y) * k;
+        h = from.h + shortest(from.h, target) * k;
+      }
+      shown = { x, y, h };
+      plane.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${h.toFixed(1)})`);
+      tick.textContent = `next update in ${((nextAt - t) / 1000).toFixed(1)}s`;
+      if (visible) frame = requestAnimationFrame(loop);
+    }
+
+    // Only animate while on screen, and not at all for reduced motion.
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) {
+      plane.setAttribute('transform', `translate(${snap.x} ${snap.y}) rotate(${from.h})`);
+      tick.textContent = '';
+      continue;
+    }
+    new IntersectionObserver(([e]) => {
+      const was = visible;
+      visible = e.isIntersecting;
+      if (visible && !was) { start = performance.now() - snap.t; nextAt = snap.t + PERIOD; frame = requestAnimationFrame(loop); }
+      if (!visible) cancelAnimationFrame(frame);
+    }).observe(root);
+    frame = requestAnimationFrame(loop);
+  }
+</script>

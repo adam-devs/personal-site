@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const posts = (await getCollection('writing', (p) => import.meta.env.DEV || !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const fmt = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+---
+<Base title="Writing" description="Short write-ups on things Adam Alilou has built.">
+  <div class="rise">
+    <h1>Writing</h1>
+    <p class="muted" style="margin-top:.15rem">Short notes on how my projects work, one idea per page.</p>
+    <ul class="list" style="margin-top:2rem">
+      {posts.map((p) => (
+        <li><a href={`/writing/${p.id}/`}>
+          <span>{p.data.title}{p.data.draft && <span class="tag" style="margin-left:.5rem">draft</span>}<span class="desc">{p.data.description}</span></span>
+          <span class="meta">{fmt(p.data.date)}</span>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+</Base>

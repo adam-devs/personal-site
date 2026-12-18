@@ -1,0 +1,137 @@
+---
+// Interactive figure for the simulator post: scrub through a recorded run of
+// a tiny Paxos-style round, like the DSS dashboard's replay view.
+const nodes: { id: string; label: string; x: number; y: number; side?: boolean }[] = [
+  { id: 'C', label: 'Client', x: 70, y: 120 },
+  { id: 'L', label: 'Leader', x: 240, y: 120 },
+  { id: 'A1', label: 'Acceptor 1', x: 420, y: 45, side: true },
+  { id: 'A2', label: 'Acceptor 2', x: 450, y: 120, side: true },
+  { id: 'A3', label: 'Acceptor 3', x: 420, y: 195, side: true },
+];
+const edges = [['C', 'L'], ['L', 'A1'], ['L', 'A2'], ['L', 'A3']];
+const pos = Object.fromEntries(nodes.map((n) => [n.id, n]));
+---
+<figure class="replay" data-replay data-nodes={JSON.stringify(pos)}>
+  <div class="frame">
+    <svg viewBox="0 0 560 240" role="img" aria-label="Messages passing between a client, a leader and three acceptors">
+      {edges.map(([a, b]) => (
+        <line x1={pos[a].x} y1={pos[a].y} x2={pos[b].x} y2={pos[b].y} stroke="#ececea" stroke-width="1.5" stroke-dasharray="3 4" />
+      ))}
+      {nodes.map((n) => (
+        <g>
+          <rect x={n.x - 22} y={n.y - 22} width="44" height="44" rx="12" fill="#fff" stroke="#e7e5e4" />
+          <text x={n.x} y={n.y + 4.5} text-anchor="middle" font-size="12" font-weight="500" fill="#1c1917">{n.id}</text>
+          {n.side
+            ? <text x={n.x + 32} y={n.y + 4} font-size="11" fill="#a8a29e">{n.label}</text>
+            : <text x={n.x} y={n.y + 40} text-anchor="middle" font-size="11" fill="#a8a29e">{n.label}</text>}
+        </g>
+      ))}
+      <g data-msgs></g>
+    </svg>
+    <div class="bar">
+      <button class="chip" type="button" data-play aria-label="Play">Play</button>
+      <input type="range" min="0" max="1000" value="0" step="1" data-scrub aria-label="Replay position" />
+      <span class="small faint" data-step>0 / 8</span>
+    </div>
+    <p class="log small muted" data-log aria-live="polite">Press play, or drag to scrub.</p>
+  </div>
+  <figcaption>Every message in a run is recorded, so you can replay it, pause it, and drag backwards.</figcaption>
+</figure>
+
+<style>
+  .replay .frame { display: block; padding: 0 0 1rem; min-height: 0; }
+  .replay svg { display: block; width: 100%; height: auto; }
+  .replay .bar { display: flex; align-items: center; gap: .75rem; padding: 0 1.25rem; }
+  .replay input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer; }
+  .replay input[type=range]::-webkit-slider-runnable-track { height: 2px; background: #ececea; border-radius: 2px; }
+  .replay input[type=range]::-moz-range-track { height: 2px; background: #ececea; border-radius: 2px; }
+  .replay input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: #fff; border: 1px solid #d6d3d1; box-shadow: 0 1px 2px rgb(0 0 0 / .06); transition: transform .2s; }
+  .replay input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1px solid #d6d3d1; }
+  .replay input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+  .replay input[type=range]:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; border-radius: 4px; }
+  .replay .log { margin: .6rem 1.25rem 0; min-height: 1.4em; text-align: center; }
+  .replay :global(.msg) { fill: #0ea5e9; }
+  .replay :global(.msg-label) { font-size: 10px; fill: #0284c7; }
+</style>
+
+<script>
+  type Pos = Record<string, { x: number; y: number }>;
+  // [from, to, label, start] in "steps"; each hop takes one step.
+  const RUN: [string, string, string, number][] = [
+    ['C', 'L', 'request(deposit 10)', 0],
+    ['L', 'A1', 'prepare(b=1)', 1], ['L', 'A2', 'prepare(b=1)', 1.1], ['L', 'A3', 'prepare(b=1)', 1.2],
+    ['A1', 'L', 'promise', 2.1], ['A2', 'L', 'promise', 2.3],
+    ['L', 'A1', 'accept(1, deposit)', 3.4], ['L', 'A2', 'accept(1, deposit)', 3.5],
+    ['A1', 'L', 'accepted', 4.5], ['A2', 'L', 'accepted', 4.6],
+    ['L', 'C', 'reply(ok)', 5.7],
+  ];
+  const TOTAL = 6.7;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-replay]')) {
+    const pos: Pos = JSON.parse(root.dataset.nodes!);
+    const layer = root.querySelector<SVGGElement>('[data-msgs]')!;
+    const scrub = root.querySelector<HTMLInputElement>('[data-scrub]')!;
+    const play = root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const log = root.querySelector<HTMLElement>('[data-log]')!;
+    const stepEl = root.querySelector<HTMLElement>('[data-step]')!;
+    stepEl.textContent = `0 / ${RUN.length}`;
+
+    const dots = RUN.map(([, , label]) => {
+      const g = document.createElementNS(NS, 'g');
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('r', '4.5'); c.setAttribute('class', 'msg');
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('class', 'msg-label'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('y', '-9');
+      t.textContent = label;
+      g.append(c, t); g.style.display = 'none';
+      layer.appendChild(g);
+      return g;
+    });
+
+    function render(T: number) {
+      let delivered = 0, last = '';
+      RUN.forEach(([a, b, label, s], i) => {
+        const k = T - s;
+        const g = dots[i];
+        if (k <= 0 || k >= 1) { g.style.display = 'none'; }
+        else {
+          const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          const x = pos[a].x + (pos[b].x - pos[a].x) * e;
+          const y = pos[a].y + (pos[b].y - pos[a].y) * e;
+          g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+          g.style.display = '';
+          (g.lastChild as SVGTextElement).style.opacity = String(Math.max(0, Math.min(1, Math.min(k, 1 - k) * 6 - .3)));
+        }
+        if (k >= 1) { delivered++; last = `${a} → ${b}: ${label}`; }
+      });
+      stepEl.textContent = `${delivered} / ${RUN.length}`;
+      log.textContent = delivered ? last : 'Press play, or drag to scrub.';
+    }
+
+    let playing = false, raf = 0, lastNow = 0;
+    const speed = 1 / 900; // steps per ms
+    const getT = () => (Number(scrub.value) / 1000) * TOTAL;
+    function frame(now: number) {
+      let T = getT() + (now - lastNow) * speed;
+      lastNow = now;
+      if (T >= TOTAL) { T = TOTAL; setPlaying(false); }
+      scrub.value = String(Math.round((T / TOTAL) * 1000));
+      render(T);
+      if (playing) raf = requestAnimationFrame(frame);
+    }
+    function setPlaying(p: boolean) {
+      playing = p;
+      play.textContent = p ? 'Pause' : 'Play';
+      play.setAttribute('aria-label', p ? 'Pause' : 'Play');
+      if (p) {
+        if (getT() >= TOTAL) scrub.value = '0';
+        lastNow = performance.now();
+        raf = requestAnimationFrame(frame);
+      } else cancelAnimationFrame(raf);
+    }
+    play.addEventListener('click', () => setPlaying(!playing));
+    scrub.addEventListener('input', () => { setPlaying(false); render(getT()); });
+    render(0);
+  }
+</script>

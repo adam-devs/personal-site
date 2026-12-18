@@ -1,0 +1,85 @@
+---
+// Stablecoin flow, drawn in the style of Adam's MEng report figures:
+// dark pill labels, chevron pipes, blue dashed links into a UI panel. No JS.
+const pill = (x: number, y: number, w: number, label: string) => ({ x, y, w, label });
+const pills = [
+  pill(118, 44, 104, 'Deposit SZL'),
+  pill(300, 44, 112, 'Reserve account'),
+  pill(478, 44, 82, 'Mint coin'),
+];
+---
+<figure>
+  <div class="frame" style="padding:1.25rem .75rem">
+    <svg class="rf" viewBox="0 0 600 330" role="img" aria-label="A deposit goes into the reserve account and mints a coin. The reserve and every coin are listed in an audit app, each linked to its blockchain reference.">
+      <defs>
+        <pattern id="rf-chev" width="26" height="18" patternUnits="userSpaceOnUse">
+          <path d="M4 3 h7 l6 6 l-6 6 h-7 l6 -6 z" fill="#dedbd6" />
+          <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="26 0" dur="1.6s" repeatCount="indefinite" />
+        </pattern>
+      </defs>
+
+      <!-- pipes -->
+      <rect x="44" y="35" width="540" height="18" rx="9" fill="#f5f4f1" stroke="#e7e5e4" />
+      <rect x="44" y="35" width="540" height="18" rx="9" fill="url(#rf-chev)" />
+
+      <!-- phone -->
+      <g transform="translate(26 44)">
+        <circle r="17" fill="#fff" stroke="#1c1917" stroke-width="1.6" />
+        <rect x="-6" y="-10" width="12" height="20" rx="2.5" fill="none" stroke="#1c1917" stroke-width="1.5" />
+        <circle cy="6.5" r="1.1" fill="#1c1917" />
+      </g>
+
+      {pills.map((p) => (
+        <g>
+          <rect x={p.x - p.w / 2} y={p.y - 15} width={p.w} height="30" rx="7" fill="#1c1917" />
+          <text x={p.x} y={p.y + 4.5} text-anchor="middle" font-size="12.5" fill="#fff">{p.label}</text>
+        </g>
+      ))}
+      <text x="118" y="15" text-anchor="middle" font-size="11.5" fill="#78716c">Mobile app</text>
+      <text x="300" y="15" text-anchor="middle" font-size="11.5" fill="#78716c">Signer service</text>
+      <text x="478" y="15" text-anchor="middle" font-size="11.5" fill="#78716c">Blockchain</text>
+
+      <!-- outer panel -->
+      <rect x="24" y="150" width="552" height="168" rx="16" fill="#fff" stroke="#ececea" />
+      <!-- wallet panel -->
+      <rect x="40" y="172" width="230" height="130" rx="10" fill="#fafaf9" stroke="#e7e5e4" />
+      <rect x="54" y="160" width="68" height="24" rx="12" fill="#1c1917" /><text x="88" y="176" text-anchor="middle" font-size="11.5" fill="#fff">Wallet</text>
+      <rect x="58" y="200" width="118" height="12" rx="6" fill="#e7e5e4" />
+      <rect x="58" y="222" width="86" height="12" rx="6" fill="#e7e5e4" />
+      <g transform="translate(205 222)">
+        {[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => ((r * 3 + c * 7) % 5 < 3 || (r < 2 && c < 2)) && (
+          <rect x={c * 9} y={r * 9} width="8" height="8" rx="1.5" fill="#57534e" />
+        )))}
+      </g>
+      <rect x="58" y="262" width="64" height="22" rx="7" fill="#86efac" />
+      <rect x="128" y="262" width="64" height="22" rx="7" fill="#93c5fd" />
+
+      <!-- audit panel -->
+      <rect x="290" y="172" width="270" height="130" rx="10" fill="#fafaf9" stroke="#e7e5e4" />
+      <rect x="304" y="160" width="68" height="24" rx="12" fill="#1c1917" /><text x="338" y="176" text-anchor="middle" font-size="11.5" fill="#fff">Audit</text>
+      {[0, 1, 2].map((i) => (
+        <g transform={`translate(306 ${198 + i * 32})`}>
+          <rect width="150" height="20" rx="6" fill="#efede8" />
+          <rect x="160" width="80" height="20" rx="6" fill="#fff" stroke="#e7e5e4" />
+          <text x="200" y="14" text-anchor="middle" font-size="9.5" font-family="ui-monospace, Menlo, monospace" fill="#a8a29e">{['0x8f3a…', '0x1c07…', '0xe94b…'][i]}</text>
+        </g>
+      ))}
+
+      <!-- blue links -->
+      <g class="flow" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round">
+        <path d="M478 60 V 100 Q 478 120 458 120 H 420 Q 400 120 400 140 V 196" />
+        <path d="M300 60 V 84 Q 300 104 280 104 H 200 Q 180 104 180 124 V 190" />
+      </g>
+      <circle cx="400" cy="204" r="16" fill="#0a84ff" opacity=".12" />
+      <circle cx="180" cy="206" r="16" fill="#0a84ff" opacity=".12" />
+      {[[478, 60], [300, 60], [400, 204], [180, 206]].map(([x, y]) => <circle cx={x} cy={y} r="4" fill="#0a84ff" />)}
+    </svg>
+  </div>
+  <figcaption>A deposit is held in the reserve and minted as a coin. The audit app lists both, each linked to its blockchain reference.</figcaption>
+</figure>
+
+<style>
+  .rf { display: block; width: 100%; height: auto; font-family: var(--font); }
+  .flow path { animation: flow 1.2s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -18; } }
+</style>

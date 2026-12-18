@@ -1,0 +1,37 @@
+---
+title: Making planes glide between updates
+description: How WindowSeat keeps aircraft moving smoothly when the data only arrives every 15 seconds.
+date: 2026-11-12
+project: window-seat
+---
+import GlideDemo from '../../components/GlideDemo.astro';
+
+{/* DRAFT copy written from the repo. Rewrite in your own voice. */}
+
+[WindowSeat](https://github.com/adam-devs/window-seat) answers one question: *what is flying past my window right now?* You draw a box on the map and it shows every aircraft inside it, using the free [OpenSky Network](https://opensky-network.org) feed.
+
+The catch is the feed. On the free tier you can only ask for fresh positions every 15 seconds or so. If you put each plane wherever the latest update says it is, the map looks like a slideshow: everything sits still, then jumps.
+
+<GlideDemo />
+
+## Guessing where the plane is now
+
+Each update gives a position, a heading and a ground speed. That's enough to keep moving the plane between updates by assuming it carries on in a straight line at the same speed. This is dead reckoning, the same trick navigators used before GPS.
+
+The guess is never perfectly right, so when the next update arrives the plane is usually a little off. Snapping it to the new spot would bring the jump straight back. Instead WindowSeat runs a short <mark>700 ms ease-out correction</mark> from where the plane is drawn to where the new projection says it should be. Heading is eased too, always the short way round, so a plane turning through north doesn't spin 350° the wrong way.
+
+```ts
+export function interpolateHeading(from: number, to: number, progress: number) {
+  const t = Math.min(1, Math.max(0, progress));
+  return normalizeHeading(from + shortestHeadingDelta(from, to) * t);
+}
+```
+
+## One loop, no React
+
+All of this lives in a small motion tracker that knows nothing about React. A single `requestAnimationFrame` loop asks it for every aircraft's position each frame, and fresh snapshots just call `sync`. That keeps 300 moving markers smooth on a phone, which I check with a Playwright harness that measures frame rate, the largest marker jump and heap growth.
+
+## What's next
+
+{/* TODO(adam): confirm the roadmap you're happy to share publicly. */}
+Next up is a "View" mode: pin where you're standing, point in a direction, and see only the planes you could actually see out of that window.

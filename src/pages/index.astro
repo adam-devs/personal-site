@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { getCollection } from 'astro:content';
+import { projects } from '../data/projects';
+import { profile } from '../data/profile';
+
+const posts = (await getCollection('writing', (p) => import.meta.env.DEV || !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const featured = projects.filter((p) => p.featured);
+const year = (d: Date) => d.getFullYear();
+---
+<Base>
+  <div class="rise">
+    <section class="intro">
+      <h1 class="hero-name">{profile.name}</h1>
+      <span class="status"><i></i>{profile.role}, {profile.location}</span>
+      <p style="margin-top:1.75rem">
+        I build web applications for a living, mostly React on top of .NET services. Outside work I make
+        small apps that try to feel alive, like <a href="/writing/window-seat/">a flight tracker</a> where the
+        planes glide instead of jump, and I write short notes about how they work.
+      </p>
+      <p>
+        Before that I studied Computing at Imperial, where I got hooked on distributed systems.
+        My code is on <a href="https://github.com/adam-devs">GitHub</a>, and you can find me on <a href="https://www.linkedin.com/in/adamalilou/">LinkedIn</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="label">Projects</h2>
+      <div class="grid">
+        {featured.map((p) => <ProjectCard project={p} />)}
+      </div>
+      <p class="small" style="margin-top:1rem"><a href="/projects/" class="muted">All projects →</a></p>
+    </section>
+
+    <section>
+      <h2 class="label">Writing</h2>
+      <ul class="list">
+        {posts.map((p) => (
+          <li><a href={`/writing/${p.id}/`}><span>{p.data.title}</span><span class="meta">{year(p.data.date)}</span></a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>

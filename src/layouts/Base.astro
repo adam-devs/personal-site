@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title,
+  description = 'Adam Alilou is a software developer in London. Projects and short write-ups on things he has built.',
+} = Astro.props;
+const fullTitle = title ? `${title} · Adam Alilou` : 'Adam Alilou';
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/writing/', label: 'Writing' },
+  { href: '/projects/', label: 'Projects' },
+];
+const canonical = new URL(path, Astro.site);
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="Adam Alilou" href="/rss.xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <main>
+      <nav class="nav" aria-label="Main">
+        <a class="name" href="/">Adam Alilou</a>
+        <ul>
+          {nav.map((n) => (
+            <li><a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <slot />
+      <footer class="site">
+        <span>© {new Date().getFullYear()} Adam Alilou</span>
+        <span class="links">
+          <a href="https://github.com/adam-devs">GitHub</a>
+          <a href="https://www.linkedin.com/in/adamalilou/">LinkedIn</a>
+          <a href="/rss.xml">RSS</a>
+        </span>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+---
+title: Replaying a distributed system
+description: A simulator where every message is recorded, so you can scrub through a run of Paxos like a video.
+date: 2024-06-27
+project: dss
+---
+import MessageReplay from '../../components/MessageReplay.astro';
+
+{/* DRAFT. GUESS: this was your MEng individual project at Imperial. Confirm and add the supervisor/grade if you like. */}
+
+Distributed algorithms are hard to learn from a whiteboard. The interesting part is the order things happen in: who heard what, and when. So I built a simulator that records every message in a run and lets you play it back.
+
+<MessageReplay />
+
+## Two halves
+
+The project has two parts. A **Scala library**, built on Akka typed actors, where you describe a simulation as a set of nodes that send each other messages. And a **web dashboard** in React and Tailwind where you upload a run and replay it: step through events, filter by node, and watch the message graph change over time.
+
+```scala
+import SimLibrary.{Simulation, Node, Message}
+import akka.actor.typed.ActorRef
+import akka.actor.typed.scaladsl.ActorContext
+```
+
+## Making it feel good
+
+Since the dashboard is something you stare at for a while, I spent a lot of time on how it moves. Views fade and slide 30 px in the direction you're navigating, panels scale from 98% to 100% as they appear, and long-running simulations get a slow barber-pole stripe. All of it is CSS keyframes at around 200 ms, quick enough to never be in the way. This site borrows the same ideas.

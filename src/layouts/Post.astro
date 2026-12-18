@@ -1,0 +1,28 @@
+---
+import Base from './Base.astro';
+import { projects } from '../data/projects';
+
+interface Props {
+  title: string;
+  description: string;
+  date: Date;
+  project?: string;
+}
+const { title, description, date, project } = Astro.props;
+const p = projects.find((x) => x.slug === project);
+const fmt = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<Base title={title} description={description}>
+  <article class="post rise">
+    <header>
+      <h1>{title}</h1>
+      <p class="muted small" style="margin-top:.25rem">
+        <time datetime={date.toISOString()}>{fmt}</time>
+        {p?.repo && <> · <a href={p.repo}>Source</a></>}
+      </p>
+    </header>
+    <div style="margin-top:2rem"><slot /></div>
+  </article>
+  <hr />
+  <p class="small muted"><a href="/writing/">← All writing</a></p>
+</Base>
