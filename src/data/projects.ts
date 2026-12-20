@@ -25,17 +25,17 @@ export const projects: Project[] = [
   },
   {
     slug: 'dss',
-    name: 'Distributed Systems Simulator',
+    name: 'Retro, a distributed systems simulator',
     year: '2024',
     blurb:
-      'A Scala/Akka library for writing distributed algorithms as simulations, plus a web dashboard to replay every message step by step.',
+      'A lightweight Scala/Akka library for writing distributed algorithms as simulations, plus a web dashboard to replay every message step by step.',
     tags: ['Scala', 'Akka', 'React', 'Tailwind'],
     post: 'distributed-systems-simulator',
     featured: true,
   },
   {
     slug: 'stablecoin',
-    name: 'Auditable stablecoin',
+    name: 'RCoin, an auditable stablecoin',
     year: '2023',
     blurb:
       'Third-year group project: a real-time auditable stablecoin for Eswatini, demoed to the Minister of Finance. Scored 90%.',
