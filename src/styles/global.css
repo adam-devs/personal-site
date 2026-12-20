@@ -37,6 +37,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 
 h1, h2, h3 { font-weight: 500; letter-spacing: -0.011em; line-height: 1.3; margin: 0; }
 h1 { font-size: 1rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .hero-name { font-size: 1.75rem; letter-spacing: -0.025em; font-weight: 500; }
 .post h1 { font-size: 1.5rem; letter-spacing: -0.02em; }
 h2 { font-size: 1rem; margin-top: 2.75rem; margin-bottom: .75rem; }
@@ -137,7 +138,8 @@ footer.site .links { display: flex; gap: 1rem; }
 @media (min-width: 46rem) { .grid { grid-template-columns: 1fr 1fr; margin: 0 -6rem; } }
 
 /* Status pill with a breathing dot */
-.status { display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .75rem .2rem .6rem; margin-top: .9rem; }
+.status { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .75rem; }
+.status .place { display: inline-flex; align-items: center; gap: .35rem; }
 .status i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgb(34 197 94 / .5); animation: breathe 2.4s ease-out infinite; }
 @keyframes breathe { 70% { box-shadow: 0 0 0 6px rgb(34 197 94 / 0); } 100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
 
