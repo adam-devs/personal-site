@@ -10,5 +10,10 @@
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
     "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "agentation": "^3.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
