@@ -13,8 +13,8 @@ const year = (d: Date) => d.getFullYear();
 <Base>
   <div class="rise">
     <section class="intro">
-      <h1 class="hero-name">{profile.name}</h1>
-      <span class="status"><i></i>{profile.role}, {profile.location}</span>
+      <h1 class="visually-hidden">{profile.name}</h1>
+      <span class="status"><span>{profile.role},</span> <span class="place"><i></i>{profile.location}</span></span>
       <p style="margin-top:1.75rem">
         I build web applications for a living, mostly React on top of .NET services. Outside work I make
         small apps that try to feel alive, like <a href="/writing/window-seat/">a flight tracker</a> where the
