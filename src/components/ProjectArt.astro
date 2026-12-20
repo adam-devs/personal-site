@@ -19,18 +19,54 @@ const ink = '#1c1917', faint = '#d6d3d1', sky = '#0ea5e9', w1 = '#efede8', w2 = 
       </g>
     </g>
   )}
-  {slug === 'dss' && (
-    <g>
-      {[[60, 100], [160, 45], [160, 155], [260, 100]].map(([x, y]) => (
-        <rect x={x - 16} y={y - 16} width="32" height="32" rx="9" fill="#fff" stroke={faint} />
-      ))}
-      <path id="d1" d="M76 92 L144 52" /><path id="d2" d="M176 52 L244 92" /><path id="d3" d="M244 108 L176 148" /><path id="d4" d="M144 148 L76 108" /><path id="d5" d="M160 61 L160 139" />
-      {['d1', 'd2', 'd3', 'd4', 'd5'].map((id) => <use href={`#${id}`} stroke={faint} stroke-dasharray="2 4" fill="none" />)}
-      {['d1', 'd2', 'd3', 'd4', 'd5'].map((id, i) => (
-        <circle r="3.2" fill={sky}><animateMotion dur="1.6s" begin={`${i * 0.55}s`} repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .2 1"><mpath href={`#${id}`} /></animateMotion></circle>
-      ))}
-    </g>
-  )}
+  {slug === 'dss' && (() => {
+    // Nodes: 0 left, 1 top, 2 right, 3 bottom. Each loop, the left node sends
+    // three blue messages at once; as they land, the right node sends a red one
+    // to the bottom; while that is still moving, the top node sends one to the
+    // left. A message fades in inside its sender, travels its link, and fades
+    // out inside its receiver, which lights up. Nothing is visible at the loop point.
+    const N = [[60, 100], [160, 45], [260, 100], [160, 155]];
+    const red = '#ef4444';
+    const L = 3.25; // loop length, seconds
+    const msgs = [
+      { from: 0, to: 1, c: sky, t: 0 },
+      { from: 0, to: 2, c: sky, t: 0 },
+      { from: 0, to: 3, c: sky, t: 0 },
+      { from: 2, to: 3, c: red, t: 0.7 },
+      { from: 1, to: 0, c: sky, t: 1.4 },
+    ];
+    // Per message: .2s fade in, 1s travel, .4s fade out.
+    const f = (sec: number) => (sec / L).toFixed(4);
+    const kt = (t: number) => `0;${f(t + 0.01)};${f(t + 0.21)};${f(t + 1.21)};${f(t + 1.61)};1`;
+    const lit = (t: number) => `0;${f(t + 1.1)};${f(t + 1.25)};${f(t + 1.5)};${f(t + 1.8)};1`;
+    const dur = `${L}s`;
+    return (
+      <g>
+        <path d="M76 92 L144 52 M176 52 L244 92 M244 108 L176 148 M144 148 L76 108 M160 61 L160 139 M76 100 L244 100" stroke={faint} stroke-dasharray="2 4" fill="none" />
+        {N.map(([x, y], k) => (
+          <g>
+            <rect x={x - 16} y={y - 16} width="32" height="32" rx="9" fill="#fff" stroke={faint} />
+            {msgs.filter((m) => m.to === k).map((m) => (
+              <rect x={x - 16} y={y - 16} width="32" height="32" rx="9" fill={m.c} fill-opacity=".1" stroke={m.c} opacity="0">
+                <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes={lit(m.t)} dur={dur} repeatCount="indefinite" />
+              </rect>
+            ))}
+          </g>
+        ))}
+        {msgs.map((m) => {
+          const [x1, y1] = N[m.from], [x2, y2] = N[m.to];
+          return (
+            <circle r="3.6" fill={m.c} opacity="0">
+              <animateMotion path={`M${x1} ${y1} L${x2} ${y2}`} dur={dur} repeatCount="indefinite" calcMode="spline"
+                keyPoints="0;0;0;1;1;1" keyTimes={kt(m.t)} keySplines="0 0 1 1;0 0 1 1;.45 0 .25 1;0 0 1 1;0 0 1 1" />
+              <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes={kt(m.t)} dur={dur} repeatCount="indefinite" />
+              <animate attributeName="r" values="1.5;1.5;3.6;3.6;1;1" keyTimes={kt(m.t)} dur={dur} repeatCount="indefinite" />
+            </circle>
+          );
+        })}
+      </g>
+    );
+  })()}
   {slug === 'stablecoin' && (
     <g font-family="ui-sans-serif, -apple-system, system-ui, sans-serif">
       <defs>
