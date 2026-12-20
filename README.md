@@ -10,6 +10,18 @@ npm run dev      # http://localhost:4321
 npm run build    # static output in dist/
 ```
 
+## Visual feedback with Agentation (dev only)
+
+`npm run dev` adds the [Agentation](https://www.agentation.com) toolbar (bottom-right). Click it,
+click any element, type a note, and the note goes to Claude Code with the element's selector and
+position. It is injected by a small integration in `astro.config.mjs` (`dev/agentation.mjs`), so
+`npm run build` output has no React and no toolbar.
+
+`.mcp.json` registers the `agentation` MCP server for Claude Code in this folder. Open Claude Code
+here, approve the server when asked, then ask it to "check pending Agentation feedback". Without the
+server running you can still use the toolbar's copy button and paste the notes into a chat.
+If something is off, run `npx agentation-mcp doctor`.
+
 ## Where things live
 
 - `src/data/profile.ts` — name, role and public links. Keep contact details and CV specifics out of this public repo.
