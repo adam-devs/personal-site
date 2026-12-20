@@ -21,13 +21,25 @@ const ink = '#1c1917', faint = '#d6d3d1', sky = '#0ea5e9', w1 = '#efede8', w2 = 
   )}
   {slug === 'dss' && (
     <g>
-      {[[60, 100], [160, 45], [160, 155], [260, 100]].map(([x, y]) => (
-        <rect x={x - 16} y={y - 16} width="32" height="32" rx="9" fill="#fff" stroke={faint} />
+      {/* Two tokens circle the ring of nodes, pausing in each one. Negative begins
+          mean every dot is already mid-loop on first paint, so nothing pops in. */}
+      <path id="dss-ring" d="M60 100 L160 45 L260 100 L160 155 Z" fill="none" />
+      <path id="dss-x" d="M160 63 L160 137" fill="none" />
+      <path d="M76 92 L144 52 M176 52 L244 92 M244 108 L176 148 M144 148 L76 108 M160 61 L160 139" stroke={faint} stroke-dasharray="2 4" fill="none" />
+      {[[60, 100], [160, 45], [260, 100], [160, 155]].map(([x, y], k) => (
+        <rect x={x - 16} y={y - 16} width="32" height="32" rx="9" fill="#fff" stroke={faint}>
+          <animate attributeName="stroke" values={`${faint};${sky};${sky};${faint};${faint}`} keyTimes="0;.06;.22;.42;1" dur="3s" begin={`${(((1.5 * k - 0.2) % 3) + 3) % 3 - 3}s`} repeatCount="indefinite" />
+        </rect>
       ))}
-      <path id="d1" d="M76 92 L144 52" /><path id="d2" d="M176 52 L244 92" /><path id="d3" d="M244 108 L176 148" /><path id="d4" d="M144 148 L76 108" /><path id="d5" d="M160 61 L160 139" />
-      {['d1', 'd2', 'd3', 'd4', 'd5'].map((id) => <use href={`#${id}`} stroke={faint} stroke-dasharray="2 4" fill="none" />)}
-      {['d1', 'd2', 'd3', 'd4', 'd5'].map((id, i) => (
-        <circle r="3.2" fill={sky}><animateMotion dur="1.6s" begin={`${i * 0.55}s`} repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .2 1"><mpath href={`#${id}`} /></animateMotion></circle>
+      <circle r="2.4" fill={sky} opacity=".45">
+        <animateMotion dur="3s" begin="-.75s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"><mpath href="#dss-x" /></animateMotion>
+      </circle>
+      {[0, -3].map((b) => (
+        <circle r="3.6" fill={sky}>
+          <animateMotion dur="6s" begin={`${b}s`} repeatCount="indefinite" calcMode="spline"
+            keyPoints="0;0;.25;.25;.5;.5;.75;.75;1" keyTimes="0;.0833;.25;.3333;.5;.5833;.75;.8333;1"
+            keySplines="0 0 1 1;.45 0 .25 1;0 0 1 1;.45 0 .25 1;0 0 1 1;.45 0 .25 1;0 0 1 1;.45 0 .25 1"><mpath href="#dss-ring" /></animateMotion>
+        </circle>
       ))}
     </g>
   )}
