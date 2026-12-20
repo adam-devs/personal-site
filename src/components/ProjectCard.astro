@@ -3,7 +3,7 @@ import ProjectArt from './ProjectArt.astro';
 import type { Project } from '../data/projects';
 interface Props { project: Project }
 const { project: p } = Astro.props;
-const href = p.post ? `/writing/${p.post}/` : p.repo;
+const href = p.post ? `/notes/${p.post}/` : p.repo;
 const Tag = href ? 'a' : 'div';
 ---
 <Tag class="card" href={href} id={p.slug}>

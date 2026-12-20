@@ -17,7 +17,7 @@ const year = (d: Date) => d.getFullYear();
       <span class="status"><span>{profile.role},</span> <span class="place"><i></i>{profile.location}</span></span>
       <p style="margin-top:1.75rem">
         I build web applications for a living, mostly React on top of .NET services. Outside work I make
-        small apps that try to feel alive, like <a href="/writing/window-seat/">a flight tracker</a> where the
+        small apps that try to feel alive, like <a href="/notes/window-seat/">a flight tracker</a> where the
         planes glide instead of jump, and I write short notes about how they work.
       </p>
       <p>
@@ -35,10 +35,10 @@ const year = (d: Date) => d.getFullYear();
     </section>
 
     <section>
-      <h2 class="label">Writing</h2>
+      <h2 class="label">Notes</h2>
       <ul class="list">
         {posts.map((p) => (
-          <li><a href={`/writing/${p.id}/`}><span>{p.data.title}</span><span class="meta">{year(p.data.date)}</span></a></li>
+          <li><a href={`/notes/${p.id}/`}><span>{p.data.title}</span><span class="meta">{year(p.data.date)}</span></a></li>
         ))}
       </ul>
     </section>
